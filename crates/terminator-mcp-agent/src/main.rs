@@ -11,7 +11,7 @@ use axum::{
 use chrono::{DateTime, Utc};
 use clap::{Parser, ValueEnum};
 use rmcp::{
-    transport::sse_server::SseServer,
+    transport::sse_server::{SseServer, SseServerConfig},
     transport::stdio,
     transport::streamable_http_server::{
         session::local::LocalSessionManager, StreamableHttpService,
@@ -27,6 +27,7 @@ use std::{
     time::SystemTime,
 };
 use sysinfo::{ProcessesToUpdate, System};
+use terminator_mcp_agent::auth;
 use terminator_mcp_agent::cancellation::RequestManager;
 use terminator_mcp_agent::child_process;
 use terminator_mcp_agent::server::{self, check_terminator_source};
@@ -425,21 +426,38 @@ async fn main() -> Result<()> {
             }
 
             if args.auth_token.is_some() {
-                tracing::warn!("⚠️  SSE transport does not support authentication yet");
-                tracing::warn!("⚠️  Use HTTP transport for Bearer token authentication");
-                tracing::warn!(
-                    "   Command: terminator-mcp-agent -t http --auth-token YOUR_TOKEN --port {}",
-                    args.port
-                );
+                tracing::info!("🔒 Authentication enabled - Bearer token required");
+            } else {
+                tracing::warn!("⚠️  Authentication disabled - server is publicly accessible");
             }
 
             let desktop = server::DesktopWrapper::new_with_log_capture(log_capture.clone())?;
 
             // Background window polling service removed - we capture explicitly on step 0 instead
 
-            let ct = SseServer::serve(addr)
-                .await?
-                .with_service(move || desktop.clone());
+            // Build the SSE router ourselves so the configured Bearer token
+            // is enforced on /sse and /message, instead of serving
+            // unauthenticated via SseServer::serve (issue #485).
+            let (sse_server, router) = SseServer::new(SseServerConfig {
+                bind: addr,
+                sse_path: "/sse".to_string(),
+                post_path: "/message".to_string(),
+                ct: tokio_util::sync::CancellationToken::new(),
+                sse_keep_alive: None,
+            });
+            let router = auth::with_auth(router, args.auth_token.clone());
+            let listener = tokio::net::TcpListener::bind(addr).await?;
+            let shutdown_ct = sse_server.config.ct.child_token();
+            tokio::spawn(async move {
+                let server = axum::serve(listener, router).with_graceful_shutdown(async move {
+                    shutdown_ct.cancelled().await;
+                    tracing::info!("SSE server cancelled");
+                });
+                if let Err(e) = server.await {
+                    tracing::error!("SSE server error: {}", e);
+                }
+            });
+            let ct = sse_server.with_service(move || desktop.clone());
 
             info!("SSE server running on http://{addr}");
             info!("Connect your MCP client to:");
@@ -629,25 +647,13 @@ async fn main() -> Result<()> {
                 req: Request<Body>,
                 next: Next,
             ) -> impl IntoResponse {
-                // Skip auth if no token is configured
-                if state.auth_token.is_none() {
-                    return next.run(req).await;
-                }
-
-                // Extract Authorization header
                 let auth_header = req
                     .headers()
                     .get(axum::http::header::AUTHORIZATION)
                     .and_then(|v| v.to_str().ok());
 
-                // Validate token
-                if let Some(auth_value) = auth_header {
-                    if let Some(token) = auth_value.strip_prefix("Bearer ") {
-                        if state.auth_token.as_deref() == Some(token) {
-                            // Token valid, proceed
-                            return next.run(req).await;
-                        }
-                    }
+                if auth::bearer_token_valid(state.auth_token.as_deref(), auth_header) {
+                    return next.run(req).await;
                 }
 
                 // Authentication failed
