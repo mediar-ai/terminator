@@ -60,7 +60,7 @@ cargo run --bin terminator -- status  # Same as: terminator status
 
 - **Rust** (latest stable version) - [Install Rust](https://rustup.rs/)
 - **Node.js** (for TypeScript bindings) - [Install Node.js](https://nodejs.org/)
-- **Python 3.8+** (for Python bindings) - [Install Python](https://python.org/)
+- **Python 3.10+** (for Python bindings) - [Install Python](https://python.org/)
 
 ### Optional: Speed Up Builds with sccache
 
