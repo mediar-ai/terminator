@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mediar-ai/terminator/blob/main/terminator-mcp-agent/README.md#quick-install">
+  <a href="https://github.com/mediar-ai/terminator/blob/main/crates/terminator-mcp-agent/README.md#quick-install">
     <img alt="Install in Cursor" src="https://img.shields.io/badge/Cursor-Cursor?style=flat-square&label=Install%20MCP&color=22272e">
   </a>
   <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%7B%22terminator-mcp-agent%22%3A%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22terminator-mcp-agent%22%5D%7D%7D">
@@ -67,7 +67,7 @@ Add to your MCP config file:
 }
 ```
 
-See the [MCP Agent README](https://github.com/mediar-ai/terminator/tree/main/terminator-mcp-agent) for detailed setup instructions.
+See the [MCP Agent README](https://github.com/yadisur18/terminator/tree/main/crates/terminator-mcp-agent) for detailed setup instructions.
 
 ### Why Terminator MCP?
 
@@ -125,7 +125,7 @@ Terminator currently supports **Windows only**. macOS and Linux are not supporte
 | Monitor Management           |   Yes   |   No  |   No  | Multi-display support.                               |
 | Screen & Element Capture     |   Yes   |   No  |   No  | Take screenshots of displays or elements.            |
 | **Libraries**                |         |       |       |                                                      |
-| Python (`terminator.py`)     | Partial |   No  |   No  | `pip install terminator`                             |
+| Python (`terminator.py`)     | Partial |   No  |   No  | `pip install terminator-py`                             |
 | TypeScript (`@mediar-ai/terminator`) |   Yes   |   No  |   No  | `npm i @mediar-ai/terminator`                        |
 | Workflow (`@mediar-ai/workflow`) |   Yes   |   No  |   No  | `npm i @mediar-ai/workflow`                          |
 | CLI (`@mediar-ai/cli`)       |   Yes   |   No  |   No  | `npm i @mediar-ai/cli`                               |
